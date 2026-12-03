@@ -1,0 +1,30 @@
+name: Publish Dialogue Cutter v1.1.0
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1-1.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dialogue-Cutter-APK
+          run-id: 47136993468
+          github-token: ${{ github.token }}
+          path: release
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          apk=$(find release -name '*.apk' -type f | head -n 1)
+          test -n "$apk"
+          cp "$apk" Dialogue-Cutter.apk
+          sha256sum Dialogue-Cutter.apk > SHA256SUMS.txt
+          gh release create v1.1.0 Dialogue-Cutter.apk SHA256SUMS.txt --target 2a8ce991bb4f80e0b2b72cbe13b230126ebedc28 --title "Dialogue Cutter v1.1.0 - Snip snip!" --notes "New cinema-themed interface, custom launcher icon, live progress bar and clearer file selection. Same checkpointed cutting engine. Debug-signed APK; Android 8 or newer."
