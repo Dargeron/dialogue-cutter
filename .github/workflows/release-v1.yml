@@ -1,0 +1,30 @@
+name: Publish Dialogue Cutter v1.0.0
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dialogue-Cutter-APK
+          run-id: 46847309476
+          github-token: ${{ github.token }}
+          path: release
+      - name: Publish tested APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          apk=$(find release -name '*.apk' -type f | head -n 1)
+          test -n "$apk"
+          cp "$apk" Dialogue-Cutter.apk
+          sha256sum Dialogue-Cutter.apk > SHA256SUMS.txt
+          gh release create v1.0.0 Dialogue-Cutter.apk SHA256SUMS.txt --target 757d45c2b4521de0875a16eb1f7c8cc614495995 --title "Dialogue Cutter v1.0.0" --notes "First public Android release. Cut dialogue-free gaps using SRT subtitles, preserve configurable padding, retime multiple subtitle tracks, and export MP4 offline. Includes checkpointed five-minute encoding batches, retries, automatic splitting, rotation protection and original-resolution detection. Tested by the project owner. Android 8.0 or newer; debug-signed APK. Allow installation from your browser if prompted. Large exports require substantial temporary storage."
