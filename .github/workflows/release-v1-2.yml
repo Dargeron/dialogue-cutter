@@ -1,0 +1,30 @@
+name: Publish Dialogue Cutter v1.2.0
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1-2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle assembleDebug
+      - name: Verify and publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cp app/build/outputs/apk/debug/app-debug.apk Dialogue-Cutter.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify Dialogue-Cutter.apk
+          sha256sum Dialogue-Cutter.apk > SHA256SUMS.txt
+          gh release create v1.2.0 Dialogue-Cutter.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "Dialogue Cutter v1.2.0 - Multi-audio" --prerelease --notes "Select multiple source audio tracks and retain them as independent tracks in the cut MP4. Compilation verified; multi-track playback and synchronization still require device testing. Android 8 or newer; debug-signed APK."
