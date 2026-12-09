@@ -34,7 +34,6 @@ import static java.lang.Math.min;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -70,8 +69,8 @@ public final class SelectedAudioAssetLoader implements AssetLoader {
     private final Context context;
     private final Codec.DecoderFactory decoderFactory;
     private final Clock clock;
-    @Nullable private final TrackSelectionOverride audioOverride;
-    @Nullable private final MediaSource.Factory mediaSourceFactory;
+    private final TrackSelectionOverride audioOverride;
+    private final MediaSource.Factory mediaSourceFactory;
 
     /**
      * Creates an instance using a {@link DefaultMediaSourceFactory}.
@@ -152,7 +151,7 @@ public final class SelectedAudioAssetLoader implements AssetLoader {
   private final EditedMediaItem editedMediaItem;
   private final CapturingDecoderFactory decoderFactory;
   private final ExoPlayer player;
-  @Nullable private final TrackSelectionOverride audioOverride;
+  private final TrackSelectionOverride audioOverride;
 
   private @Transformer.ProgressState int progressState;
 
@@ -164,7 +163,7 @@ public final class SelectedAudioAssetLoader implements AssetLoader {
       @Composition.HdrMode int hdrMode,
       Looper looper,
       Listener listener,
-      Clock clock, @Nullable TrackSelectionOverride audioOverride) {
+      Clock clock, TrackSelectionOverride audioOverride) {
     this.audioOverride = audioOverride;
     this.context = context;
     this.editedMediaItem = editedMediaItem;
@@ -238,11 +237,11 @@ public final class SelectedAudioAssetLoader implements AssetLoader {
   @Override
   public ImmutableMap<Integer, String> getDecoderNames() {
     ImmutableMap.Builder<Integer, String> decoderNamesByTrackType = new ImmutableMap.Builder<>();
-    @Nullable String audioDecoderName = decoderFactory.getAudioDecoderName();
+    String audioDecoderName = decoderFactory.getAudioDecoderName();
     if (audioDecoderName != null) {
       decoderNamesByTrackType.put(C.TRACK_TYPE_AUDIO, audioDecoderName);
     }
-    @Nullable String videoDecoderName = decoderFactory.getVideoDecoderName();
+    String videoDecoderName = decoderFactory.getVideoDecoderName();
     if (videoDecoderName != null) {
       decoderNamesByTrackType.put(C.TRACK_TYPE_VIDEO, videoDecoderName);
     }
