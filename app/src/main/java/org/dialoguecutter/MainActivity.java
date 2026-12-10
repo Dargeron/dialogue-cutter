@@ -102,15 +102,33 @@ public class MainActivity extends Activity {
    File f=new File(jobDir,"audio-"+audioIndex+".mp4");if(f.exists()&&!f.delete())throw new IOException("Cannot replace audio temporary file");
    ArrayList<EditedMediaItem> items=new ArrayList<>();for(long[] x:jobSpans){MediaItem m=new MediaItem.Builder().setUri(jobMovie).setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(x[0]).setEndPositionMs(x[1]).build()).build();items.add(new EditedMediaItem.Builder(m).setRemoveVideo(true).build());}
    Composition c=new Composition.Builder(new EditedMediaItemSequence(items)).build();
-   phase.setText("Cutting audio "+(audioIndex+1)+" / "+jobAudio.size());progress.setIndeterminate(true);
+   phase.setText("Cutting audio "+(audioIndex+1)+" / "+jobAudio.size());progress.setIndeterminate(true);status.setText("Preparing audio encoder...");
    transformer=new Transformer.Builder(this).setAssetLoaderFactory(new SelectedAudioAssetLoader.Factory(this,new DefaultDecoderFactory.Builder(this).build(),androidx.media3.common.util.Clock.DEFAULT,jobAudio.get(audioIndex))).setAudioMimeType(MimeTypes.AUDIO_AAC).setMaxDelayBetweenMuxerSamplesMs(120000L).addListener(new Transformer.Listener(){
-    public void onCompleted(Composition c,ExportResult r){if(!f.isFile()||f.length()==0){fail(new IOException("Audio export empty"));return;}audioFiles.add(f);audioIndex++;handler.post(()->exportAudio());}
+    public void onCompleted(Composition c,ExportResult r){handler.removeCallbacksAndMessages(null);progress.setIndeterminate(false);progress.setProgress(100);if(!f.isFile()||f.length()==0){fail(new IOException("Audio export empty"));return;}audioFiles.add(f);audioIndex++;handler.post(()->exportAudio());}
     public void onError(Composition c,ExportResult r,ExportException e){fail(new IOException("Audio track "+(audioIndex+1)+" failed; video batches retained",e));}
-   }).build();transformer.start(c,f.getAbsolutePath());
+   }).build();transformer.start(c,f.getAbsolutePath());pollAudioProgress(transformer,f,audioIndex);
   }catch(Exception e){fail(e);}
  }
+ void pollAudioProgress(final Transformer active,final File file,final int track){
+  handler.postDelayed(new Runnable(){public void run(){
+   if(start.isEnabled()||transformer!=active||audioIndex!=track)return;
+   ProgressHolder ph=new ProgressHolder();
+   int state=active.getProgress(ph);
+   String label="Cutting audio "+(track+1)+" / "+jobAudio.size();
+   if(state==Transformer.PROGRESS_STATE_AVAILABLE){
+    int p=Math.max(0,Math.min(99,ph.progress));
+    progress.setIndeterminate(false);progress.setProgress(p);
+    phase.setText(label+" • "+p+"%");
+    status.setText("Audio track "+(track+1)+" of "+jobAudio.size()+" • "+(file.length()/1024)+" KiB encoded");
+   }else{
+    progress.setIndeterminate(true);phase.setText(label);
+    status.setText("Audio progress not available yet • "+(file.length()/1024)+" KiB encoded");
+   }
+   handler.postDelayed(this,1000);
+  }},1000);
+ }
  void finishMulti(){
-  phase.setText("Packing selectable audio tracks...");progress.setIndeterminate(true);
+  phase.setText("Packing selectable audio tracks...");status.setText("Combining video and audio, then saving subtitles");progress.setIndeterminate(true);
   new Thread(()->{try{
    if(audioFiles.isEmpty())temp=joinedVideo;else{temp=new File(jobDir,"multitrack.mp4");if(temp.exists()&&!temp.delete())throw new IOException("Cannot replace final movie");MultiTrackMuxer.combine(joinedVideo,audioFiles,jobLanguages,temp);}
    save(jobTracks,jobSpans);File[] files=jobDir.listFiles();if(files!=null)for(File f:files)f.delete();jobDir.delete();runOnUiThread(()->{progress.setIndeterminate(false);progress.setProgress(100);phase.setText("All done! Time for popcorn.");status.setText("Export complete • "+jobAudio.size()+" audio tracks");start.setEnabled(true);});
