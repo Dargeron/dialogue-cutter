@@ -249,6 +249,57 @@ public class ScreenTest {
         RuntimeEnvironment.setFontScale(1f);
     }
 
+    @Test
+    public void unusableFiles() throws Exception {
+        everywhere("8-unusable", () -> {
+            load(true, true);
+            set(Session.class, session(), "info", null);
+            set(Session.class, session(), "movieError", "This video format is not supported. MP4 and MKV files work best.");
+            Session.Subtitle bad = session().subtitles().get(1);
+            bad.cues = null;
+            bad.error = "No subtitle timings were found. The file has to be SRT.";
+        });
+    }
+
+    /** Nothing sits under the status bar, the navigation bar or a camera cutout. */
+    @Test
+    public void systemBarsAreKeptClear() throws Exception {
+        for (String[] size : SIZES) {
+            forget();
+            RuntimeEnvironment.setQualifiers(size[1]);
+            load(true, true);
+            MainActivity a = open().get();
+            View root = a.findViewById(R.id.root);
+            root.dispatchApplyWindowInsets(new android.view.WindowInsets.Builder().setInsets(
+                    android.view.WindowInsets.Type.systemBars(), android.graphics.Insets.of(60, 100, 60, 140)).build());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, root.getWidth(), root.getHeight());
+            int[] at = new int[2];
+            a.findViewById(R.id.result).getLocationInWindow(at);
+            assertTrue(size[0] + " " + at[1], at[1] >= 100 && at[0] >= 60);
+            a.findViewById(R.id.primary).getLocationInWindow(at);
+            assertTrue(size[0], at[1] + a.findViewById(R.id.primary).getHeight() <= root.getHeight() - 140);
+            assertTrue(size[0], at[0] + a.findViewById(R.id.primary).getWidth() <= root.getWidth() - 60);
+        }
+    }
+
+    @Test
+    public void launcherIcon() throws Exception {
+        String dir = System.getProperty("shots.dir", "");
+        android.graphics.drawable.Drawable icon = ApplicationProvider.getApplicationContext()
+                .getDrawable(R.mipmap.ic_launcher);
+        Bitmap b = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888);
+        icon.setBounds(0, 0, 432, 432);
+        icon.draw(new Canvas(b));
+        assertTrue(b.getPixel(216, 40) != 0);
+        if (dir.isEmpty()) return;
+        try (FileOutputStream out = new FileOutputStream(new File(dir, "launcher-icon.png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+    }
+
     /** Choices outlive the activity, and the process. */
     @Test
     public void choicesSurviveARestart() throws Exception {

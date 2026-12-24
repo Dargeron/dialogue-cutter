@@ -427,7 +427,10 @@ public final class Mp4Writer {
         float ratio = f.pixelWidthHeightRatio;
         if (ratio > 0 && Math.abs(ratio - 1) > 0.001f) {
             int pasp = b.open("pasp");
-            b.u32(Math.round(ratio * 10_000)).u32(10_000);
+            // Media3 gives 1.3333334; the usual shapes are ratios of small numbers such as 4 to 3.
+            int below = 1;
+            while (below < 2000 && Math.abs(Math.round(ratio * below) / (double) below - ratio) > 1e-5) below++;
+            b.u32(Math.round(ratio * below)).u32(below);
             b.close(pasp);
         }
         b.close(entry);

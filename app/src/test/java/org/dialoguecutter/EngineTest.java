@@ -363,4 +363,89 @@ public class EngineTest {
         assertEquals(actual.outputUs() / 1e6, read.durationUs / 1e6, 0.1);
         assertEquals(3, read.sounds.size());
     }
+
+    private static File piece(File source, String name) throws Exception {
+        File f = new File(folder.getRoot(), name);
+        try (SourceReader r = new SourceReader(MediaFile.open(source), Uri.fromFile(source))) {
+            SourceReader.Track video = MovieInfo.video(r);
+            r.select(video.index);
+            r.seekTo(0);
+            Spool.Writer w = new Spool.Writer(f, video.format);
+            SourceReader.Sample x;
+            while ((x = r.next()) != null) w.write(x.timeUs, x.key, x.data, x.size);
+            w.finish();
+        }
+        return f;
+    }
+
+    /** An encoder that sets itself up differently for some pieces must not spoil the others. */
+    @Test
+    public void piecesWithDifferentHeadersPlayThrough() throws Exception {
+        File one = new File(folder.getRoot(), "one.mp4");
+        File two = new File(folder.getRoot(), "two.mp4");
+        String[] input = {"-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=8", "-f", "lavfi", "-i", "sine=d=8"};
+        List<String> a = new ArrayList<>(Arrays.asList(input));
+        a.addAll(Arrays.asList("-c:v", "libx264", "-profile:v", "high", "-bf", "0", "-c:a", "aac"));
+        Ffmpeg.make(one, a.toArray(new String[0]));
+        a = new ArrayList<>(Arrays.asList(input));
+        a.addAll(Arrays.asList("-c:v", "libx264", "-profile:v", "baseline", "-refs", "1", "-c:a", "aac"));
+        Ffmpeg.make(two, a.toArray(new String[0]));
+        File first = piece(one, "p1");
+        File second = piece(two, "p2");
+        File out = new File(folder.getRoot(), "mixed.mp4");
+        CutPlan plan = new CutPlan(Collections.singletonList(new Span(0, 24_000_000)), 24_000_000);
+        try (SourceReader r = new SourceReader(MediaFile.open(one), Uri.fromFile(one));
+                RandomAccessFile file = new RandomAccessFile(out, "rw");
+                Assembler x = Assembler.withEncodedVideo(plan, Arrays.asList(first, second, first),
+                        new long[] {0, 8_000_000, 16_000_000}, 40_000, r, new ArrayList<>(), file.getChannel())) {
+            x.run(TASK);
+        }
+        assertEquals("", Ffmpeg.complaints(out));
+        assertEquals(600, Ffmpeg.pictureTimes(out).length);
+        // The pictures themselves are right, not only decodable.
+        byte[] pictures = Ffmpeg.read(out, "-map", "0:v", "-vf", "scale=32:18,format=gray", "-f", "rawvideo");
+        for (int i = 0; i < 200 * 32 * 18; i++) {
+            for (int part = 1; part < 3; part++) {
+                int d = (pictures[i] & 0xFF) - (pictures[i + part * 200 * 32 * 18] & 0xFF);
+                assertTrue("part " + part + " differs by " + d, Math.abs(d) < 40);
+            }
+        }
+    }
+
+    @Test
+    public void rotationShapeAndDtsSurviveQuickCopy() throws Exception {
+        File plain = new File(folder.getRoot(), "plain.mp4");
+        Ffmpeg.make(plain, "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=20,setsar=4/3", "-c:v", "libx264", "-g", "30");
+        File turned = new File(folder.getRoot(), "turned.mp4");
+        Ffmpeg.make(turned, "-display_rotation", "90", "-i", plain.getPath(), "-c", "copy");
+        File dts = new File(folder.getRoot(), "dts.mkv");
+        Ffmpeg.make(dts, "-i", plain.getPath(), "-f", "lavfi", "-i", "sine=d=20:r=48000", "-c:v", "copy",
+                "-c:a", "dca", "-ac", "2", "-strict", "-2");
+        for (File source : new File[] {turned, dts}) {
+            File out = new File(folder.getRoot(), source.getName() + ".out.mp4");
+            Uri uri = Uri.fromFile(source);
+            MovieInfo info = MovieInfo.read(MediaFile.open(source), uri);
+            CutPlan wanted = new CutPlan(Arrays.asList(new Span(2_500_000, 6_000_000), new Span(11_000_000,
+                    15_000_000)), info.durationUs);
+            try (SourceReader r = new SourceReader(MediaFile.open(source), uri);
+                    RandomAccessFile file = new RandomAccessFile(out, "rw")) {
+                SourceReader.Track video = MovieInfo.video(r);
+                List<Assembler.Sound> sounds = new ArrayList<>();
+                for (SourceReader.Track t : r.tracks()) {
+                    if (t.type == C.TRACK_TYPE_AUDIO) sounds.add(Assembler.Sound.copied(t));
+                }
+                try (Assembler a = Assembler.copyingVideo(QuickPlan.find(r, video, wanted, TASK), r, video,
+                        info.frameUs(), sounds, file.getChannel())) {
+                    a.run(TASK);
+                }
+            }
+            assertEquals("", Ffmpeg.complaints(out));
+            for (String entry : new String[] {"stream=sample_aspect_ratio", "stream_side_data=rotation"}) {
+                assertEquals(Ffmpeg.probe(source, "-select_streams", "v", "-show_entries", entry, "-of", "csv=p=0"),
+                        Ffmpeg.probe(out, "-select_streams", "v", "-show_entries", entry, "-of", "csv=p=0"));
+            }
+            assertEquals(source == dts ? "dts" : "", Ffmpeg.probe(out, "-select_streams", "a",
+                    "-show_entries", "stream=codec_name", "-of", "csv=p=0"));
+        }
+    }
 }
