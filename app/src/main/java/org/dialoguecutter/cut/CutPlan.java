@@ -93,6 +93,16 @@ public final class CutPlan {
         return outputStartUs[i] + Math.min(sourceTimeUs, s.endUs) - s.startUs;
     }
 
+    /** Converts a time in the shorter movie back to the source. */
+    public long toSourceUs(long outputTimeUs) {
+        for (int i = 0; i < kept.size(); i++) {
+            if (outputTimeUs < outputEndUs(i)) {
+                return kept.get(i).startUs + Math.max(0, outputTimeUs - outputStartUs[i]);
+            }
+        }
+        return kept.isEmpty() ? 0 : kept.get(kept.size() - 1).endUs;
+    }
+
     /** Splits the plan into pieces of at most {@code maxUs}, cutting inside a stretch if needed. */
     public List<List<Span>> pieces(long maxUs) {
         List<List<Span>> out = new ArrayList<>();

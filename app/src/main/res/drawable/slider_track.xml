@@ -1,0 +1,8 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background" android:gravity="center_vertical|fill_horizontal">
+        <shape><size android:height="2dp" /><solid android:color="@color/line" /></shape>
+    </item>
+    <item android:id="@android:id/progress" android:gravity="center_vertical|fill_horizontal">
+        <clip><shape><size android:height="4dp" /><solid android:color="@color/ink" /></shape></clip>
+    </item>
+</layer-list>

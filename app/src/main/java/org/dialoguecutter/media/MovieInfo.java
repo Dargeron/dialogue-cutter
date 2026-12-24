@@ -74,6 +74,11 @@ public final class MovieInfo {
         return Math.round(1_000_000 / (double) frameRate);
     }
 
+    /** A file name in the form that Media3 guesses formats from. */
+    public static Uri nameUri(String fileName) {
+        return new Uri.Builder().appendPath(fileName).build();
+    }
+
     /** Reads a movie's headers and its first pictures. Takes well under a second. */
     public static MovieInfo read(MediaFile file, Uri name) throws IOException {
         SourceReader reader = new SourceReader(file, name);

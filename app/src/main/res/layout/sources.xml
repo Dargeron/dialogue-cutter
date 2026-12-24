@@ -1,0 +1,37 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sources"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <LinearLayout android:id="@+id/movie_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="0dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_film" android:tint="@color/ink" android:importantForAccessibility="no" />
+        <TextView style="@style/Text.Heading" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="Movie" />
+        <Button android:id="@+id/choose_movie" style="@style/Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:id="@+id/movie_name" style="@style/Text" android:layout_marginStart="36dp" />
+    <TextView android:id="@+id/movie_detail" style="@style/Text.Soft" android:layout_marginStart="36dp" />
+    <LinearLayout android:id="@+id/subtitles_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="16dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_lines" android:tint="@color/ink" android:importantForAccessibility="no" />
+        <TextView style="@style/Text.Heading" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="Subtitles" />
+        <Button android:id="@+id/add_subtitles" style="@style/Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Add" />
+    </LinearLayout>
+    <TextView android:id="@+id/subtitles_hint" style="@style/Text.Soft" android:layout_marginStart="36dp" android:text="SRT files. The lines of all of them are kept." />
+    <LinearLayout android:id="@+id/subtitles_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="36dp" android:orientation="vertical" />
+    <LinearLayout android:id="@+id/sound_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="16dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_sound" android:tint="@color/ink" android:importantForAccessibility="no" />
+        <TextView style="@style/Text.Heading" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="Sound" />
+        
+    </LinearLayout>
+    <TextView android:id="@+id/sound_hint" style="@style/Text.Soft" android:layout_marginStart="36dp" />
+    <LinearLayout android:id="@+id/sound_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="28dp" android:orientation="vertical" />
+    <LinearLayout android:id="@+id/folder_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="16dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_folder" android:tint="@color/ink" android:importantForAccessibility="no" />
+        <TextView style="@style/Text.Heading" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="Save to" />
+        <Button android:id="@+id/choose_folder" style="@style/Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:id="@+id/folder_name" style="@style/Text" android:layout_marginStart="36dp" />
+    <LinearLayout android:id="@+id/leftovers" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+        <TextView android:id="@+id/leftovers_text" style="@style/Text.Soft" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="16dp" />
+        <Button android:id="@+id/leftovers_delete" style="@style/Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Delete" />
+    </LinearLayout>
+</LinearLayout>

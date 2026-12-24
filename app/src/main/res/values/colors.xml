@@ -1,0 +1,19 @@
+<resources>
+    <!-- An enamelled editing bench, the film lying on it, and the pencil that marks it. -->
+    <color name="bench">#D5DDD7</color>
+    <color name="tray">#E6EBE7</color>
+    <color name="line">#A9B7AE</color>
+    <color name="ink">#17211C</color>
+    <color name="ink_soft">#47554D</color>
+    <color name="on_ink">#F2F5F2</color>
+    <color name="film">#22302A</color>
+    <color name="film_waiting">#93A39A</color>
+    <color name="film_hole">#D5DDD7</color>
+    <color name="pencil">#F4C430</color>
+    <color name="pencil_waiting">#D5DDD7</color>
+    <color name="playhead">#C2341D</color>
+    <color name="danger">#9C2413</color>
+    <color name="ripple">#2917211C</color>
+    <bool name="light_bars">true</bool>
+    <color name="launcher_background">#D5DDD7</color>
+</resources>

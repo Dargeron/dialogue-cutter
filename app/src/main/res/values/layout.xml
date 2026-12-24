@@ -1,0 +1,37 @@
+<resources>
+    <!-- 1 is vertical, 0 horizontal. -->
+    <integer name="settings_orientation">1</integer>
+    <style name="SettingsColumn" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="Value" parent="Secondary">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:background">@drawable/icon_button</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:gravity">center_vertical|end</item>
+        <item name="android:fontFeatureSettings">"tnum"</item>
+    </style>
+    <style name="Choice" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:layout_marginStart">-6dp</item>
+        <item name="android:fontFamily">@font/barlow</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:buttonTint">@color/ink</item>
+        <item name="android:saveEnabled">false</item>
+    </style>
+    <style name="ChoiceDetail" parent="Text.Soft">
+        <item name="android:layout_marginStart">34dp</item>
+        <item name="android:layout_marginTop">-8dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+</resources>

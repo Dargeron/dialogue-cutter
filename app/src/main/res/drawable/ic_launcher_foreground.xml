@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- One strip of film, cut on the slant, with a line of dialogue marked on each piece. -->
+    <path android:fillColor="#22302A" android:pathData="M22,37H54L45,71H22Z" />
+    <path android:fillColor="#22302A" android:pathData="M63,37H86V71H54Z" />
+    <path android:fillColor="#F4C430" android:pathData="M27,50H43.5L41.4,58H27Z" />
+    <path android:fillColor="#F4C430" android:pathData="M66.5,50H81V58H64.4Z" />
+    <path android:fillColor="#D5DDD7" android:pathData="M26,41h4v4h-4zM34,41h4v4h-4zM42,41h4v4h-4zM26,63h4v4h-4zM34,63h4v4h-4zM68,41h4v4h-4zM76,41h4v4h-4zM60,63h4v4h-4zM68,63h4v4h-4zM76,63h4v4h-4z" />
+</vector>
