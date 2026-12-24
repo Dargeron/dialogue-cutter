@@ -1,0 +1,302 @@
+package org.dialoguecutter;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
+
+import android.net.Uri;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.transformer.Codec;
+import java.io.File;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+import org.dialoguecutter.cut.Cue;
+import org.dialoguecutter.cut.CutPlan;
+import org.dialoguecutter.cut.CutPlanner;
+import org.dialoguecutter.cut.Span;
+import org.dialoguecutter.cut.Srt;
+import org.dialoguecutter.media.Assembler;
+import org.dialoguecutter.media.AudioConverter;
+import org.dialoguecutter.media.MediaFile;
+import org.dialoguecutter.media.MovieInfo;
+import org.dialoguecutter.media.QuickPlan;
+import org.dialoguecutter.media.SourceReader;
+import org.dialoguecutter.media.Spool;
+import org.dialoguecutter.media.Task;
+import org.junit.Before;
+import org.junit.ClassRule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+/**
+ * Cuts real movies hundreds of times and measures the result. Each movie flashes white and beeps
+ * at every full second, so sound that slips against the picture shows up as a number.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, manifest = Config.NONE)
+public class EngineTest {
+    @ClassRule public static final TemporaryFolder folder = new TemporaryFolder();
+    private static final int SECONDS = 2400;
+    private static final Task TASK = new Task() {
+        @Override
+        public void progress(double fraction) {
+            assertTrue("" + fraction, fraction >= 0 && fraction <= 1);
+        }
+    };
+
+    @Before
+    public void needsFfmpeg() {
+        assumeTrue(Ffmpeg.isAvailable());
+    }
+
+    private static File movie(String name, String rate, String... codecs) throws Exception {
+        File f = new File(folder.getRoot(), name);
+        if (f.exists()) return f;
+        List<String> a = new ArrayList<>(Arrays.asList(
+                "-f", "lavfi", "-i", "color=black:s=64x64:r=" + rate + ":d=" + SECONDS
+                        + ",drawbox=enable='lt(mod(t+0.001,1),0.042)':c=white:t=fill",
+                "-f", "lavfi", "-i", "aevalsrc='0.8*sin(2*PI*1000*t)*lt(mod(t,1),0.05)':s=48000:d=" + SECONDS));
+        a.addAll(Arrays.asList(codecs));
+        Ffmpeg.make(f, a.toArray(new String[0]));
+        return f;
+    }
+
+    /** Short lines with random silences around the limit: about 200 cuts in 40 minutes. */
+    static List<Cue> cues() {
+        Random r = new Random(7);
+        List<Cue> cues = new ArrayList<>();
+        long at = 25_000;
+        while (at < SECONDS * 1000L - 20_000) {
+            long length = 700 + r.nextInt(4000);
+            cues.add(new Cue(at, at + length, "line " + cues.size()));
+            at += length + (r.nextInt(3) == 0 ? r.nextInt(3000) : 4000 + r.nextInt(7000));
+        }
+        return cues;
+    }
+
+    private static CutPlan plan(long durationUs) {
+        return CutPlanner.plan(Collections.singletonList(cues()), durationUs, 5000, 600);
+    }
+
+    private File quick(File source, String name) throws Exception {
+        File out = new File(folder.getRoot(), name);
+        Uri uri = Uri.fromFile(source);
+        MovieInfo info = MovieInfo.read(MediaFile.open(source), uri);
+        assertTrue(info.canCopyPicture);
+        CutPlan wanted = plan(info.durationUs);
+        assertTrue("cuts: " + wanted.removed().size(), wanted.removed().size() > 150);
+        try (SourceReader r = new SourceReader(MediaFile.open(source), uri);
+                RandomAccessFile file = new RandomAccessFile(out, "rw")) {
+            SourceReader.Track video = MovieInfo.video(r);
+            CutPlan actual = QuickPlan.find(r, video, wanted, TASK);
+            CutPlan estimate = QuickPlan.estimate(wanted, info.keyframesUs);
+            // Everything that was asked for is still there.
+            for (Span s : wanted.kept) {
+                Span k = actual.kept.get(actual.indexAt(s.startUs));
+                assertTrue(s + " in " + k, k.startUs <= s.startUs && k.endUs >= s.endUs);
+            }
+            System.out.printf("%s: wanted %.1f s, kept %.1f s, estimated %.1f s, %d cuts%n", name,
+                    wanted.outputUs() / 1e6, actual.outputUs() / 1e6, estimate.outputUs() / 1e6,
+                    actual.kept.size());
+            List<Assembler.Sound> sounds = new ArrayList<>();
+            for (SourceReader.Track t : r.tracks()) {
+                if (t.type == C.TRACK_TYPE_AUDIO) sounds.add(Assembler.Sound.copied(t));
+            }
+            try (Assembler a = Assembler.copyingVideo(actual, r, video, info.frameUs(), sounds,
+                    file.getChannel())) {
+                a.run(TASK);
+            }
+            check(out, actual, sounds.size(), 0.030);
+        }
+        return out;
+    }
+
+    private static void check(File out, CutPlan plan, int sounds, double tolerance) throws Exception {
+        assertEquals("", Ffmpeg.complaints(out));
+        double[] times = Ffmpeg.pictureTimes(out);
+        assertEquals(0, times[0], 0.0001);
+        for (int i = 1; i < times.length; i++) {
+            assertTrue("at " + times[i], times[i] > times[i - 1] && times[i] - times[i - 1] < 0.13);
+        }
+        assertEquals(plan.outputUs() / 1e6, times[times.length - 1], 0.1);
+        List<Double> flashes = Ffmpeg.flashes(out);
+        // A flash or beep that a cut went through has no partner to compare with.
+        List<Double> whole = new ArrayList<>(flashes);
+        for (int i = 0; i < plan.kept.size(); i++) {
+            double join = plan.outputStartUs(i) / 1e6;
+            whole.removeIf(f -> Math.abs(f - join) < 0.41);
+        }
+        for (int s = 0; s < sounds; s++) {
+            List<Double> offsets = Ffmpeg.offsets(whole, Ffmpeg.beeps(out, s));
+            assertTrue(offsets.size() + " of " + whole.size(), offsets.size() > whole.size() * 0.98);
+            double worst = offsets.stream().mapToDouble(Math::abs).max().orElse(9);
+            double early = mean(offsets.subList(0, 60));
+            double late = mean(offsets.subList(offsets.size() - 60, offsets.size()));
+            System.out.printf("  sound %d: worst %.1f ms, mean of first 60 %.1f ms, of last 60 %.1f ms, "
+                    + "%d pairs%n", s, worst * 1000, early * 1000, late * 1000, offsets.size());
+            assertTrue("worst " + worst, worst < tolerance);
+            assertEquals("drift", early, late, 0.008);
+        }
+        // Every line that contains a full second shows a flash at that second.
+        List<Cue> cues = cues();
+        List<Cue> moved = parse(Srt.retimed(cues, plan));
+        assertEquals(cues.size(), moved.size());
+        for (int i = 0; i < cues.size(); i++) {
+            long second = (cues.get(i).startMs / 1000 + 1) * 1000;
+            if (second > cues.get(i).endMs) continue;
+            double expected = (moved.get(i).startMs + second - cues.get(i).startMs) / 1000.0;
+            double nearest = flashes.stream().mapToDouble(f -> Math.abs(f - expected)).min().orElse(9);
+            assertTrue("subtitle " + i + " off by " + nearest, nearest < tolerance);
+        }
+    }
+
+    private static double mean(List<Double> values) {
+        return values.stream().mapToDouble(d -> d).average().orElse(9);
+    }
+
+    private static List<Cue> parse(String s) {
+        try {
+            return Srt.parse(s);
+        } catch (Srt.FormatException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
+    public void quickCopyOfMkvWithTwoSoundTracks() throws Exception {
+        File source = movie("a.mkv", "25", "-map", "0:v", "-map", "1:a", "-map", "1:a",
+                "-c:v", "libx264", "-preset", "veryfast", "-bf", "3", "-g", "120",
+                "-c:a:0", "aac", "-c:a:1", "ac3",
+                "-metadata:s:a:0", "language=chi", "-metadata:s:a:1", "language=eng");
+        File out = quick(source, "quick-a.mp4");
+        String tags = Ffmpeg.probe(out, "-select_streams", "a", "-show_entries",
+                "stream=codec_name:stream_tags=language", "-of", "csv=p=0");
+        assertEquals("aac,zho\nac3,eng", tags.replaceAll(",(?=\n|$)", ""));
+    }
+
+    @Test
+    public void quickCopyOfHevcWithOpenGroups() throws Exception {
+        File source = movie("b.mp4", "25", "-c:v", "libx265", "-preset", "ultrafast", "-x265-params",
+                "log-level=error:open-gop=1:keyint=75:min-keyint=20:bframes=4", "-tag:v", "hvc1",
+                "-c:a", "aac", "-ar", "44100");
+        quick(source, "quick-b.mp4");
+    }
+
+    /** The exact path, with an all-keyframe source standing in for the device's encoder. */
+    @Test
+    public void exactCutsFromEncodedPieces() throws Exception {
+        File source = movie("c.mkv", "24000/1001", "-map", "0:v", "-map", "1:a", "-map", "1:a",
+                "-c:v", "libx264", "-preset", "ultrafast", "-g", "1", "-c:a:0", "aac", "-c:a:1", "eac3");
+        Uri uri = Uri.fromFile(source);
+        MovieInfo info = MovieInfo.read(MediaFile.open(source), uri);
+        CutPlan plan = plan(info.durationUs);
+        List<List<Span>> pieces = plan.pieces(300_000_000);
+        List<File> files = new ArrayList<>();
+        long[] starts = new long[pieces.size()];
+        try (SourceReader r = new SourceReader(MediaFile.open(source), uri)) {
+            SourceReader.Track video = MovieInfo.video(r);
+            r.select(video.index);
+            long at = 0;
+            for (int i = 0; i < pieces.size(); i++) {
+                starts[i] = at;
+                File f = new File(folder.getRoot(), "piece" + i);
+                Spool.Writer w = new Spool.Writer(f, video.format);
+                long inPiece = 0;
+                for (Span s : pieces.get(i)) {
+                    r.seekTo(s.startUs);
+                    SourceReader.Sample x;
+                    while ((x = r.next()) != null && x.timeUs < s.endUs) {
+                        if (x.timeUs >= s.startUs) w.write(inPiece + x.timeUs - s.startUs, true, x.data, x.size);
+                    }
+                    inPiece += s.lengthUs();
+                }
+                w.finish();
+                files.add(f);
+                at += inPiece;
+            }
+        }
+        File out = new File(folder.getRoot(), "exact-c.mp4");
+        try (SourceReader r = new SourceReader(MediaFile.open(source), uri);
+                RandomAccessFile file = new RandomAccessFile(out, "rw")) {
+            List<Assembler.Sound> sounds = new ArrayList<>();
+            for (SourceReader.Track t : r.tracks()) {
+                if (t.type == C.TRACK_TYPE_AUDIO) sounds.add(Assembler.Sound.copied(t));
+            }
+            try (Assembler a = Assembler.withEncodedVideo(plan, files, starts, info.frameUs(), r, sounds,
+                    file.getChannel())) {
+                a.run(TASK);
+            }
+        }
+        // At 23.976 frames per second the flash itself comes up to a frame (42 ms) after the second.
+        check(out, plan, 2, 0.060);
+    }
+
+    /** Sound that has to be converted comes out at exactly the planned length and places. */
+    @Test
+    public void convertedSoundIsCutToTheSample() throws Exception {
+        File source = movie("d.mkv", "25", "-map", "0:v", "-map", "1:a", "-map", "1:a",
+                "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "pcm_s16le", "-ac:a:0", "1", "-ac:a:1", "2");
+        Uri uri = Uri.fromFile(source);
+        CutPlan plan = plan(MovieInfo.read(MediaFile.open(source), uri).durationUs);
+        List<AudioConverter.Job> jobs = new ArrayList<>();
+        File[] targets = {new File(folder.getRoot(), "s0"), new File(folder.getRoot(), "s1")};
+        try (SourceReader r = new SourceReader(MediaFile.open(source), uri)) {
+            for (SourceReader.Track t : r.tracks()) {
+                if (t.type == C.TRACK_TYPE_AUDIO) jobs.add(new AudioConverter.Job(t, targets[jobs.size()]));
+            }
+            new AudioConverter(new AudioConverter.Codecs() {
+                @Override
+                public Codec decoder(Format format) {
+                    return new FakeCodec(format, false);
+                }
+
+                @Override
+                public Codec encoder(Format format) {
+                    return new FakeCodec(format, true);
+                }
+            }, plan, TASK).run(r, jobs);
+        }
+        for (File target : targets) {
+            Spool.Reader s = new Spool.Reader(target);
+            int channels = s.format.channelCount;
+            long frame = -1024;
+            long quiet = 0;
+            int beeps = 0;
+            while (s.advance()) {
+                assertEquals(frame / 48000.0, s.timeUs / 1e6, 0.0001);
+                ByteBuffer b = s.buffer().order(ByteOrder.nativeOrder());
+                for (int i = 0; i < 1024; i++, frame++) {
+                    int v = Math.abs(b.getShort(i * channels * 2));
+                    if (v > 3000) {
+                        if (quiet > 9600) {
+                            // The beep belongs to a full second of the source, wherever it went.
+                            long outUs = frame * 1_000_000 / 48000;
+                            int k = 0;
+                            while (plan.outputEndUs(k) <= outUs) k++;
+                            long at = plan.kept.get(k).startUs + outUs - plan.outputStartUs(k);
+                            long off = at % 1_000_000;
+                            boolean cutThrough = outUs - plan.outputStartUs(k) < 60_000;
+                            assertTrue("off by " + off + " us at " + at, off < 1000 || off > 999_000 || cutThrough);
+                            beeps++;
+                        }
+                        quiet = 0;
+                    } else {
+                        quiet++;
+                    }
+                }
+            }
+            assertTrue("" + beeps, beeps > 1000);
+            assertEquals(plan.outputUs() * 48 / 1000, frame, 1024);
+        }
+    }
+}

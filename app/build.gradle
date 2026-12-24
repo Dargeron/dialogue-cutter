@@ -1,5 +1,79 @@
-plugins { id 'com.android.application' version '8.7.3' }
-android { namespace 'org.dialoguecutter'; compileSdk 35
- defaultConfig { applicationId 'org.dialoguecutter'; minSdk 26; targetSdk 34; versionCode 4; versionName '1.2.1' }
+plugins {
+    id 'com.android.application' version '8.7.3'
 }
-dependencies { implementation 'androidx.media3:media3-transformer:1.5.1'; implementation 'androidx.media3:media3-effect:1.5.1' }
+
+def media3 = '1.5.1'
+
+// One stable key for every build, so that a new version installs over the old one. Without the
+// variables (a fresh clone) Android's own debug key is used.
+def keystorePath = System.getenv('APPS_KEYSTORE')
+def keystorePassword = System.getenv('APPS_KEYSTORE_PASSWORD')
+def keystoreAlias = System.getenv('APPS_KEY_ALIAS')
+def hasSharedKey = keystorePath && keystorePassword && keystoreAlias && file(keystorePath).isFile()
+
+android {
+    namespace 'org.dialoguecutter'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'org.dialoguecutter'
+        minSdk 26
+        targetSdk 35
+        versionCode 5
+        versionName '2.0.0'
+    }
+
+    signingConfigs {
+        if (hasSharedKey) {
+            shared {
+                storeFile file(keystorePath)
+                storeType 'PKCS12'
+                storePassword keystorePassword
+                keyAlias keystoreAlias
+                keyPassword keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (hasSharedKey) signingConfig signingConfigs.shared
+        }
+        release {
+            signingConfig hasSharedKey ? signingConfigs.shared : signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                maxHeapSize = '1536m'
+                // Lets a caller choose where Robolectric fetches its Android jars from.
+                def repo = System.getenv('ROBOLECTRIC_REPO_URL')
+                if (repo) systemProperty 'robolectric.dependency.repo.url', repo
+                systemProperty 'shots.dir', System.getenv('SHOTS_DIR') ?: ''
+            }
+        }
+    }
+}
+
+dependencies {
+    // Transformer re-encodes the picture; the extractors that come with it read the movie.
+    implementation "androidx.media3:media3-transformer:$media3"
+    implementation "androidx.media3:media3-effect:$media3"
+    implementation "androidx.media3:media3-muxer:$media3"
+    implementation "androidx.media3:media3-container:$media3"
+    implementation "androidx.media3:media3-extractor:$media3"
+    implementation "androidx.media3:media3-decoder:$media3"
+    implementation 'androidx.annotation:annotation:1.3.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.17'
+}
