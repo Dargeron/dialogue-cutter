@@ -1,5 +1,7 @@
 # Dialogue Cutter
 
+[Download the APK from Releases](https://github.com/Dargeron/dialogue-cutter/releases/latest). Uninstall version 1.x first, because its signing key was different.
+
 An Android app (8.0 and newer) that takes a movie and its subtitles, removes the stretches in which nobody speaks, and saves a shorter MP4 with matching subtitles. Everything happens on the device.
 
 ## Using it
