@@ -58,6 +58,10 @@ android {
                 // Lets a caller choose where Robolectric fetches its Android jars from.
                 def repo = System.getenv('ROBOLECTRIC_REPO_URL')
                 if (repo) systemProperty 'robolectric.dependency.repo.url', repo
+                // A folder with 20 GB free turns on the test of output beyond 4 GB.
+                systemProperty 'big.dir', System.getenv('BIG_TEST_DIR') ?: ''
+                // Folders in which to keep the movies and pictures that the tests make.
+                systemProperty 'keep.dir', System.getenv('KEEP_DIR') ?: ''
                 systemProperty 'shots.dir', System.getenv('SHOTS_DIR') ?: ''
             }
         }

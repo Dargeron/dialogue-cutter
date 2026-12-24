@@ -122,6 +122,11 @@ public class EngineTest {
     }
 
     private static void check(File out, CutPlan plan, int sounds, double tolerance) throws Exception {
+        MovieInfo read = MovieInfo.read(MediaFile.open(out), Uri.fromFile(out));
+        assertEquals(plan.outputUs() / 1e6, read.durationUs / 1e6, 0.1);
+        assertEquals(sounds, read.sounds.size());
+        String keep = System.getProperty("keep.dir", "");
+        if (!keep.isEmpty()) java.nio.file.Files.copy(out.toPath(), new File(keep, out.getName()).toPath());
         assertEquals("", Ffmpeg.complaints(out));
         double[] times = Ffmpeg.pictureTimes(out);
         assertEquals(0, times[0], 0.0001);
@@ -298,5 +303,64 @@ public class EngineTest {
             assertTrue("" + beeps, beeps > 1000);
             assertEquals(plan.outputUs() * 48 / 1000, frame, 1024);
         }
+    }
+
+    /**
+     * An output of more than 4 GB, where 32-bit positions in the file no longer reach. Too slow
+     * and large for every run; set BIG_TEST_DIR to include it.
+     */
+    @Test
+    public void outputBeyondFourGigabytes() throws Exception {
+        String dir = System.getProperty("big.dir", "");
+        assumeTrue(!dir.isEmpty());
+        File part = new File(dir, "part.mkv");
+        File source = new File(dir, "big.mkv");
+        int length = 720;
+        if (!source.exists()) {
+            Ffmpeg.make(part, "-f", "lavfi", "-i", "testsrc2=s=1920x1080:r=25:d=20,noise=alls=60:allf=t,"
+                    + "drawbox=c=black:t=fill,noise=alls=40:allf=t,"
+                    + "drawbox=enable='lt(mod(t+0.001,1),0.042)':c=white:t=fill",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-b:v", "100M", "-g", "50", "-bf", "2");
+            Ffmpeg.make(source, "-stream_loop", String.valueOf(length / 20 - 1), "-i", part.getPath(),
+                    "-f", "lavfi", "-i", "aevalsrc='0.8*sin(2*PI*1000*t)*lt(mod(t,1),0.05)':s=48000:d=" + length,
+                    "-map", "0:v", "-map", "1:a", "-map", "1:a", "-map", "1:a", "-c:v", "copy",
+                    "-c:a:0", "aac", "-c:a:1", "ac3", "-c:a:2", "eac3");
+        }
+        File out = new File(dir, "big-out.mp4");
+        Uri uri = Uri.fromFile(source);
+        MovieInfo info = MovieInfo.read(MediaFile.open(source), uri);
+        List<Cue> cues = new ArrayList<>();
+        for (long at = 1000; at < length * 1000 - 10_000; at += 12_000) cues.add(new Cue(at, at + 6_000, "x"));
+        CutPlan wanted = CutPlanner.plan(Collections.singletonList(cues), info.durationUs, 5000, 1000);
+        long began = System.nanoTime();
+        CutPlan actual;
+        try (SourceReader r = new SourceReader(MediaFile.open(source), uri);
+                RandomAccessFile file = new RandomAccessFile(out, "rw")) {
+            SourceReader.Track video = MovieInfo.video(r);
+            actual = QuickPlan.find(r, video, wanted, TASK);
+            List<Assembler.Sound> sounds = new ArrayList<>();
+            for (SourceReader.Track t : r.tracks()) {
+                if (t.type == C.TRACK_TYPE_AUDIO) sounds.add(Assembler.Sound.copied(t));
+            }
+            try (Assembler a = Assembler.copyingVideo(actual, r, video, info.frameUs(), sounds, file.getChannel())) {
+                a.run(TASK);
+            }
+        }
+        double seconds = (System.nanoTime() - began) / 1e9;
+        System.out.printf("  %.2f GB in, %.2f GB out, %d stretches, %.0f s%n", source.length() / 1e9,
+                out.length() / 1e9, actual.kept.size(), seconds);
+        assertTrue("" + out.length(), out.length() > 0xFFFFFFFFL + 100_000_000);
+        assertEquals("", Ffmpeg.complaints(out));
+        List<Double> flashes = Ffmpeg.flashes(out);
+        for (int s = 0; s < 3; s++) {
+            List<Double> offsets = Ffmpeg.offsets(flashes, Ffmpeg.beeps(out, s));
+            double worst = offsets.subList(1, offsets.size()).stream().mapToDouble(Math::abs).max().orElse(9);
+            System.out.printf("  sound %d: worst %.1f ms of %d pairs%n", s, worst * 1000, offsets.size());
+            assertTrue("worst " + worst, worst < 0.045);
+        }
+        // Media3, which most Android players use, reads it as well.
+        MovieInfo read = MovieInfo.read(MediaFile.open(out), Uri.fromFile(out));
+        assertEquals(actual.outputUs() / 1e6, read.durationUs / 1e6, 0.1);
+        assertEquals(3, read.sounds.size());
     }
 }
