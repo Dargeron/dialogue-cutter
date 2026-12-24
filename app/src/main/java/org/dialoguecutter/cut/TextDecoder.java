@@ -66,6 +66,7 @@ public final class TextDecoder {
 
         Attempt utf8 = attempt(b, StandardCharsets.UTF_8);
         // A few damaged bytes, or a file cut off in the middle of a character, is still UTF-8.
+        if (utf8.text.endsWith("\uFFFD")) utf8.errors--;
         if (utf8.errors == 0 || utf8.errors * 50 < utf8.foreign) {
             return new TextDecoder(utf8.text, "UTF-8");
         }

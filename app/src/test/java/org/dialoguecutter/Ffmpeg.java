@@ -24,6 +24,13 @@ final class Ffmpeg {
         }
     }
 
+    /** The movies' own folders are part of what is tested, so messages go elsewhere. */
+    private static File log() throws IOException {
+        File f = File.createTempFile("ffmpeg", ".log");
+        f.deleteOnExit();
+        return f;
+    }
+
     private static byte[] run(File errors, List<String> command) throws Exception {
         Process p = new ProcessBuilder(command).redirectError(errors)
                 .redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null"))).start();
@@ -41,19 +48,19 @@ final class Ffmpeg {
         List<String> c = new ArrayList<>(Arrays.asList("ffmpeg", "-y", "-v", "error"));
         c.addAll(Arrays.asList(arguments));
         c.add(target.getPath());
-        run(new File(target.getPath() + ".log"), c);
+        run(log(), c);
     }
 
     static byte[] read(File file, String... arguments) throws Exception {
         List<String> c = new ArrayList<>(Arrays.asList("ffmpeg", "-v", "error", "-i", file.getPath()));
         c.addAll(Arrays.asList(arguments));
         c.add("-");
-        return run(new File(file.getPath() + ".log"), c);
+        return run(log(), c);
     }
 
     /** Everything the decoders complain about in the whole file. */
     static String complaints(File file) throws Exception {
-        File log = new File(file.getPath() + ".check");
+        File log = log();
         run(log, Arrays.asList("ffmpeg", "-v", "warning", "-i", file.getPath(),
                 "-map", "0", "-f", "null", "-"));
         StringBuilder out = new StringBuilder();
@@ -68,7 +75,7 @@ final class Ffmpeg {
         List<String> c = new ArrayList<>(Arrays.asList("ffprobe", "-v", "error"));
         c.addAll(Arrays.asList(arguments));
         c.add(file.getPath());
-        return new String(run(new File(file.getPath() + ".log"), c), StandardCharsets.UTF_8).trim();
+        return new String(run(log(), c), StandardCharsets.UTF_8).trim();
     }
 
     /** Presentation times of all pictures in seconds, in the order shown. */
