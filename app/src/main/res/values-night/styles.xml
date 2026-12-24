@@ -1,7 +1,5 @@
 <resources>
-    <style name="Bench" parent="Bench.Base">
-        <item name="android:isLightTheme">false</item>
-    </style>
+    <style name="Platform" parent="android:Theme.Material.NoActionBar" />
 
     <style name="Dialog" parent="android:Theme.Material.Dialog.Alert">
         <item name="android:colorBackgroundFloating">@color/tray</item>

@@ -50,6 +50,11 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    lint {
+        // The app is in English only, and holds nothing but the application context in its singletons.
+        disable 'SetTextI18n', 'HardcodedText', 'StaticFieldLeak'
+    }
+
     testOptions {
         unitTests {
             includeAndroidResources = true

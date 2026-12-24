@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import android.util.AtomicFile;
 import android.util.Log;
 import androidx.annotation.Nullable;
+import androidx.media3.common.util.UnstableApi;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -22,6 +23,7 @@ import org.json.JSONObject;
  * The one export there can be at a time: its state, on disk and in memory, and who watches it.
  * Lives as long as the process; activities come and go around it.
  */
+@UnstableApi
 public final class Exports {
     public interface Observer {
         /** Called on the main thread. {@code state} is null when there is no export. */

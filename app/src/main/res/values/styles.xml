@@ -1,7 +1,7 @@
-<resources>
-    <style name="Bench" parent="Bench.Base" />
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Platform" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <style name="Bench.Base" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Bench" parent="Platform">
         <item name="android:windowBackground">@color/bench</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -41,10 +41,9 @@
         <item name="android:textSize">15sp</item>
     </style>
     <style name="Text.Heading">
-        <item name="android:textFontWeight">600</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">17sp</item>
-        <item name="android:accessibilityHeading">true</item>
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
     </style>
     <style name="Text.Result">
         <item name="android:textStyle">bold</item>
