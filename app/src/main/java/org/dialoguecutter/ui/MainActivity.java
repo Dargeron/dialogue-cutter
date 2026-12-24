@@ -654,7 +654,7 @@ public final class MainActivity extends Activity implements Session.Observer, Ex
         quick.setChecked(session.isQuick());
         String text = "Copies the original picture, in a few minutes. A cut has to end at a keyframe, so ";
         if (!canCopy) {
-            text = "Not possible with this movie. It needs an indexed file with H.264 or HEVC picture.";
+            text = "Not possible with this movie. Its picture would have to be H.264 or HEVC.";
         } else if (info != null && session.talk().length > 0) {
             long extra = session.quickExtraUs();
             text += extra < 1_000_000 ? "a little more silence stays in."

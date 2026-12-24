@@ -87,6 +87,10 @@ public final class MovieInfo {
         if (duration == C.TIME_UNSET || duration <= 0) {
             throw new IOException("The file does not say how long the movie is, so it cannot be cut.");
         }
+        if (!reader.isSeekable()) {
+            throw new IOException("This file has no index, so scenes in it cannot be found. Save it again "
+                    + "with a program such as MKVToolNix and choose the new file.");
+        }
         Format f = video.format;
         boolean turned = f.rotationDegrees == 90 || f.rotationDegrees == 270;
         float ratio = f.pixelWidthHeightRatio > 0 ? f.pixelWidthHeightRatio : 1;
@@ -106,7 +110,7 @@ public final class MovieInfo {
         return new MovieInfo(duration, file.size, turned ? f.height : shownWidth,
                 turned ? shownWidth : f.height, f.sampleMimeType, frameRate(reader, video), bitrate,
                 sounds, keyframes(reader, duration),
-                SourceReader.canCopyVideo(f) && reader.isSeekable());
+                SourceReader.canCopyVideo(f));
     }
 
     public static SourceReader.Track video(SourceReader reader) throws IOException {
