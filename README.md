@@ -1,6 +1,6 @@
 # Dialogue Cutter
 
-[Download the latest APK](https://github.com/Dargeron/dialogue-cutter/releases/latest/download/Dialogue-Cutter.apk). Uninstall version 1.x first, because its signing key was different.
+[Download the latest APK](https://github.com/Dargeron/dialogue-cutter/releases/latest/download/Dialogue-Cutter.apk). Uninstall any earlier version first, because releases have different signatures.
 
 An Android app (8.0 and newer) that takes a movie and its subtitles, removes the stretches in which nobody speaks, and saves a shorter MP4 with matching subtitles. Everything happens on the device.
 
@@ -41,9 +41,9 @@ JDK 17 or newer, Gradle 8.9 or newer and Android SDK 35:
 
 The engine tests cut generated movies about 160 times each and measure the offset between picture and sound. They need `ffmpeg` and are skipped without it. Encoders and decoders exist only on a device and are not covered.
 
-Builds are signed with the key named by `APPS_KEYSTORE` (PKCS12), `APPS_KEYSTORE_PASSWORD` and `APPS_KEY_ALIAS`, and with Android's debug key if these are not set. GitHub signs releases with the secret `APPS_SIGNING`; see [AGENTS.md](AGENTS.md).
+Builds are signed with the key named by `APPS_KEYSTORE` (PKCS12), `APPS_KEYSTORE_PASSWORD` and `APPS_KEY_ALIAS`, and with Android's debug key if these are not set. GitHub signs releases with the secret `APPS_SIGNING` if it is set, and with a throwaway key otherwise; see [AGENTS.md](AGENTS.md).
 
-Version 1.x was signed with a different key each time, so it has to be uninstalled once before 2.0 can be installed.
+Releases with a throwaway signature cannot update each other: uninstall the old version first.
 
 ## Credits
 
