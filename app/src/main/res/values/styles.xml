@@ -1,0 +1,85 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Platform" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Bench" parent="Platform">
+        <item name="android:windowBackground">@color/bench</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:fontFamily">@font/barlow</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorControlNormal">@color/ink_soft</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
+    </style>
+
+    <style name="Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">@color/tray</item>
+        <item name="android:colorBackground">@color/tray</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:textColorAlertDialogListItem">@color/ink</item>
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorControlNormal">@color/ink_soft</item>
+        <item name="android:fontFamily">@font/barlow</item>
+    </style>
+
+    <!-- Type: one family, five sizes. -->
+    <style name="Text" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/barlow</item>
+        <item name="android:fontFeatureSettings">"tnum"</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:lineSpacingMultiplier">1.12</item>
+    </style>
+    <style name="Text.Soft">
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="Text.Heading">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
+    </style>
+    <style name="Text.Result">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">@dimen/result</item>
+        <item name="android:lineSpacingMultiplier">1.0</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="Primary" parent="">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:minWidth">200dp</item>
+        <item name="android:paddingStart">28dp</item>
+        <item name="android:paddingEnd">28dp</item>
+        <item name="android:background">@drawable/button_primary</item>
+        <item name="android:textColor">@color/on_ink</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/barlow</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Secondary" parent="Primary">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">72dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:background">@drawable/button_secondary</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="Step" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/icon_button</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/ink</item>
+    </style>
+</resources>

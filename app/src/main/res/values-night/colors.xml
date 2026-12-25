@@ -1,0 +1,17 @@
+<resources>
+    <color name="bench">#1E2622</color>
+    <color name="tray">#29332E</color>
+    <color name="line">#4D5C54</color>
+    <color name="ink">#E4EAE5</color>
+    <color name="ink_soft">#A8B6AD</color>
+    <color name="on_ink">#17211C</color>
+    <color name="film">#BFCCC3</color>
+    <color name="film_waiting">#56655C</color>
+    <color name="film_hole">#1E2622</color>
+    <color name="pencil">#8A5A00</color>
+    <color name="pencil_waiting">#2B3630</color>
+    <color name="playhead">#FF8A70</color>
+    <color name="danger">#FFA08C</color>
+    <color name="ripple">#33E4EAE5</color>
+    <bool name="light_bars">false</bool>
+</resources>

@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+    <ScrollView android:id="@+id/tray" android:layout_width="372dp" android:layout_height="match_parent" android:background="@color/tray" android:clipToPadding="false" android:scrollbarStyle="outsideOverlay" android:padding="28dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <include layout="@layout/sources" />
+            <include layout="@layout/job" />
+        </LinearLayout>
+    </ScrollView>
+    <LinearLayout android:id="@+id/bench_pane" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:paddingTop="28dp" android:paddingBottom="24dp">
+        <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:paddingHorizontal="36dp" android:clipToPadding="false" android:scrollbarStyle="outsideOverlay">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+                <include layout="@layout/bench" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                <include layout="@layout/settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </ScrollView>
+        <FrameLayout android:id="@+id/action_tray" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="12dp" android:paddingHorizontal="36dp">
+            <include layout="@layout/action" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

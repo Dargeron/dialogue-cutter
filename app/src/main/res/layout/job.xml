@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/job"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView android:id="@+id/job_name" style="@style/Text.Heading" />
+    <TextView android:id="@+id/job_message" style="@style/Text" android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite" />
+    <TextView android:id="@+id/job_note" style="@style/Text.Soft" android:layout_marginTop="8dp" />
+    <LinearLayout android:id="@+id/job_files" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical" />
+    <org.dialoguecutter.ui.FlowLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp">
+        <Button android:id="@+id/job_primary" style="@style/Primary" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <Button android:id="@+id/job_secondary" style="@style/Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <Button android:id="@+id/job_details" style="@style/Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Details" />
+    </org.dialoguecutter.ui.FlowLayout>
+    <TextView android:id="@+id/job_trace" style="@style/Text.Soft" android:layout_marginTop="16dp" android:textIsSelectable="true" android:textSize="13sp" android:visibility="gone" />
+</LinearLayout>

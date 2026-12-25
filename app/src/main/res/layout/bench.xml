@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView android:id="@+id/result" style="@style/Text.Result" android:accessibilityLiveRegion="polite" />
+
+    <TextView android:id="@+id/result_detail" style="@style/Text" android:layout_marginTop="6dp" android:maxWidth="640dp" />
+
+    <org.dialoguecutter.ui.FilmView
+        android:id="@+id/film"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="20dp" />
+
+    <TextView android:id="@+id/readout" style="@style/Text.Soft" android:layout_marginTop="8dp" android:lines="3" android:ellipsize="end" />
+</LinearLayout>

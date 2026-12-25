@@ -1,0 +1,41 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="@integer/settings_orientation"
+    android:baselineAligned="false">
+
+  <LinearLayout style="@style/SettingsColumn">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="0dp">
+        <TextView android:id="@+id/gap_label" style="@style/Text.Heading" android:layout_width="0dp" android:layout_weight="1" android:text="Take out silences of at least" android:labelFor="@+id/gap_slider" />
+        <Button android:id="@+id/gap_value" style="@style/Value" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageButton android:id="@+id/gap_less" style="@style/Step" android:src="@drawable/ic_minus" android:contentDescription="Silence length: less" android:layout_marginStart="-12dp" />
+        <SeekBar android:id="@id/gap_slider" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:progressDrawable="@drawable/slider_track" android:thumb="@drawable/slider_thumb" android:splitTrack="false" android:saveEnabled="false" android:paddingStart="16dp" android:paddingEnd="16dp" />
+        <ImageButton android:id="@+id/gap_more" style="@style/Step" android:src="@drawable/ic_plus" android:contentDescription="Silence length: more" android:layout_marginEnd="-12dp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/padding_label" style="@style/Text.Heading" android:layout_width="0dp" android:layout_weight="1" android:text="Keep before and after each line" android:labelFor="@+id/padding_slider" />
+        <Button android:id="@+id/padding_value" style="@style/Value" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageButton android:id="@+id/padding_less" style="@style/Step" android:src="@drawable/ic_minus" android:contentDescription="Padding: less" android:layout_marginStart="-12dp" />
+        <SeekBar android:id="@id/padding_slider" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:progressDrawable="@drawable/slider_track" android:thumb="@drawable/slider_thumb" android:splitTrack="false" android:saveEnabled="false" android:paddingStart="16dp" android:paddingEnd="16dp" />
+        <ImageButton android:id="@+id/padding_more" style="@style/Step" android:src="@drawable/ic_plus" android:contentDescription="Padding: more" android:layout_marginEnd="-12dp" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <Space android:layout_width="40dp" android:layout_height="20dp" />
+
+  <LinearLayout style="@style/SettingsColumn">
+    <TextView style="@style/Text.Heading" android:text="Method" android:minHeight="48dp" android:gravity="center_vertical" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <RadioButton android:id="@+id/exact" style="@style/Choice" android:layout_width="0dp" android:layout_weight="1" android:text="Exact cuts" />
+        <Button android:id="@+id/height" style="@style/Value" android:textSize="16sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/exact_detail" style="@style/ChoiceDetail" android:text="Encodes the picture again, so every cut lands on the frame. Can take as long as the new movie lasts." />
+    <RadioButton android:id="@+id/quick" style="@style/Choice" android:text="Quick copy" />
+    <TextView android:id="@+id/quick_detail" style="@style/ChoiceDetail" />
+  </LinearLayout>
+</LinearLayout>
